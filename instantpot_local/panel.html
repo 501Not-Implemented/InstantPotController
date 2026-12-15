@@ -1,0 +1,2053 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <title>Instant Pot Controller</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f2f2f7;
+      --card: #ffffff;
+      --label: #000000;
+      --secondary: rgba(60, 60, 67, 0.6);
+      --tertiary: rgba(60, 60, 67, 0.3);
+      --separator: rgba(60, 60, 67, 0.18);
+      --fill: rgba(120, 120, 128, 0.16);
+      --segment: rgba(120, 120, 128, 0.16);
+      --segment-on: #ffffff;
+      --switch-off: #e9e9eb;
+      --blue: #007aff;
+      --red: #ff3b30;
+      --green: #34c759;
+      --orange: #ff9500;
+      --shadow: rgba(0, 0, 0, 0.12);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        color-scheme: dark;
+        --bg: #000000;
+        --card: #1c1c1e;
+        --label: #ffffff;
+        --secondary: rgba(235, 235, 245, 0.6);
+        --tertiary: rgba(235, 235, 245, 0.3);
+        --separator: rgba(84, 84, 88, 0.65);
+        --fill: rgba(120, 120, 128, 0.24);
+        --segment: rgba(118, 118, 128, 0.24);
+        --segment-on: #636366;
+        --switch-off: #39393d;
+        --blue: #0a84ff;
+        --red: #ff453a;
+        --green: #30d158;
+        --orange: #ff9f0a;
+        --shadow: rgba(0, 0, 0, 0.4);
+      }
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0;
+      font: 17px/1.3 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+      color: var(--label);
+      background: var(--bg);
+      -webkit-font-smoothing: antialiased;
+    }
+    main {
+      max-width: 32rem;
+      margin: 0 auto;
+      padding: max(1.75rem, env(safe-area-inset-top)) 1rem 3rem;
+    }
+    header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      padding: 0;
+    }
+    h1 {
+      margin: 0;
+      font-size: 2.125rem;
+      font-weight: 700;
+      letter-spacing: -0.022em;
+      line-height: 1.05;
+    }
+    h2 {
+      margin: 0 1rem 0.4rem;
+      font-size: 0.8125rem;
+      font-weight: 400;
+      color: var(--secondary);
+    }
+    section { margin-bottom: 1.75rem; }
+    .card {
+      background: var(--card);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .hero { padding: 1.05rem 1rem 0.85rem; }
+    #state {
+      margin: 0;
+      font-size: 1.75rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+    #state[data-hot="1"] { color: var(--orange); }
+    #state[data-wait="1"] { color: var(--blue); }
+    #program { margin: 0.15rem 0 0; color: var(--secondary); font-size: 0.94rem; }
+    .line, dl.rows > div {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      min-height: 2.75rem;
+      padding: 0.45rem 1rem;
+    }
+    .card .hero + .rows > div,
+    .rows > div + div,
+    .line + .line,
+    #delay-when .line,
+    details.utilities,
+    details.status .rows > div:first-child,
+    #timer-form {
+      background-image: linear-gradient(var(--separator), var(--separator));
+      background-repeat: no-repeat;
+      background-size: calc(100% - 1rem) 0.5px;
+      background-position: 1rem 0;
+    }
+    button.stop, .confirm { border-top: 0.5px solid var(--separator); }
+    dl { margin: 0; }
+    dt { font-weight: 400; }
+    dd {
+      margin: 0;
+      max-width: 62%;
+      color: var(--secondary);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.25;
+    }
+    #live-lid[data-closed="1"] { color: var(--green); }
+    #error[data-bad="1"], #live-warn[data-bad="1"] { color: var(--red); }
+    #banner {
+      margin: 0.75rem 1rem;
+      height: 1.05rem;
+      font-size: 0.8125rem;
+      line-height: 1.05rem;
+      color: var(--secondary);
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    #banner.error { color: var(--red); }
+    #banner.ok { color: var(--green); }
+    button, input, select { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    button:disabled { opacity: 0.4; cursor: default; }
+    button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible {
+      outline: 2px solid var(--blue);
+      outline-offset: 2px;
+    }
+    button.text, button.link {
+      border: 0;
+      background: transparent;
+      color: var(--blue);
+      padding: 0.35rem 0.15rem;
+    }
+    button.text { font-size: 1.0625rem; }
+    button.stop {
+      width: 100%;
+      min-height: 2.75rem;
+      border: 0;
+      background: transparent;
+      color: var(--red);
+      font-size: 1.0625rem;
+    }
+    button.primary {
+      width: 100%;
+      min-height: 3.125rem;
+      margin-top: 1.25rem;
+      border: 0;
+      border-radius: 12px;
+      background: var(--blue);
+      color: #fff;
+      font-size: 1.0625rem;
+      font-weight: 600;
+    }
+    button.primary:active, button.stop:active, button.text:active, button.link:active { opacity: 0.55; }
+    .confirm { padding: 0.85rem 1rem 1rem; text-align: center; }
+    .confirm p { margin: 0 0 0.7rem; font-size: 0.94rem; }
+    .confirm div { display: flex; gap: 0.5rem; }
+    .confirm button {
+      flex: 1;
+      min-height: 2.75rem;
+      border: 0;
+      border-radius: 10px;
+      font-weight: 600;
+    }
+    #stop-cancel { background: var(--fill); color: var(--label); }
+    #stop-now { background: var(--red); color: #fff; }
+    .picker {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--secondary);
+      font-size: 1.0625rem;
+      text-align: right;
+      max-width: 60%;
+    }
+    #zone { max-width: 68%; }
+    .menu {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      max-width: 70%;
+      cursor: pointer;
+    }
+    button.menu {
+      border: 0;
+      background: transparent;
+      padding: 0;
+      font-size: 1.0625rem;
+      color: var(--secondary);
+    }
+    .menu::after {
+      content: "";
+      width: 0.45rem;
+      height: 0.45rem;
+      border-right: 2px solid var(--blue);
+      border-bottom: 2px solid var(--blue);
+      transform: rotate(45deg) translateY(-2px);
+      flex: none;
+    }
+    #preset {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      border: 0;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+    #preset-list {
+      position: fixed;
+      z-index: 5;
+      margin: 0;
+      padding: 0.3rem;
+      list-style: none;
+      min-width: 12.5rem;
+      border: 0.5px solid var(--separator);
+      border-radius: 10px;
+      background: var(--card);
+      box-shadow: 0 8px 28px var(--shadow);
+      overflow: auto;
+    }
+    #preset-list li {
+      padding: 0.45rem 0.75rem;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+    #preset-list li.on { color: var(--blue); }
+    #preset-list li:hover { background: var(--fill); }
+    #preset-list .rule {
+      height: 0.5px;
+      margin: 0.3rem 0.4rem;
+      padding: 0;
+      border-radius: 0;
+      background: var(--separator);
+      cursor: default;
+    }
+    .clock input {
+      width: 4.25rem;
+      height: 2rem;
+      border: 0;
+      border-radius: 8px;
+      background: var(--fill);
+      color: var(--label);
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+    .clock input { width: 3rem; }
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
+    .clock-field {
+      position: relative;
+      display: flex;
+      align-items: stretch;
+      width: 3rem;
+      height: 2rem;
+      border-radius: 8px;
+      background: var(--fill);
+      overflow: hidden;
+    }
+    .clock-field input {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      text-align: center;
+    }
+    .nudges {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      display: flex;
+      flex-direction: column;
+      width: 1.05rem;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .clock-field:hover .nudges,
+    .clock-field:focus-within .nudges {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .nudges button {
+      flex: 1;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      color: var(--secondary);
+      padding: 0;
+      line-height: 1;
+      font-size: 0.55rem;
+    }
+    .nudges button:active { color: var(--label); }
+    input::placeholder { color: var(--tertiary); }
+    .stack { flex-direction: column; align-items: stretch; gap: 0.45rem; padding-top: 0.7rem; padding-bottom: 0.75rem; }
+    .stack > span { font-size: 0.8125rem; color: var(--secondary); }
+    .segment {
+      display: flex;
+      padding: 2px;
+      border-radius: 9px;
+      background: var(--segment);
+    }
+    .segment label { position: relative; flex: 1; display: flex; margin: 0; }
+    .segment input {
+      position: absolute;
+      opacity: 0;
+      inset: 0;
+      margin: 0;
+    }
+    .segment span {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 1.85rem;
+      border-radius: 7px;
+      font-size: 0.8125rem;
+      font-weight: 600;
+    }
+    .segment input:checked + span {
+      background: var(--segment-on);
+      box-shadow: 0 1px 3px var(--shadow);
+    }
+    .segment input:disabled + span { opacity: 0.35; }
+    .hint { position: relative; display: inline-flex; margin-left: 0.35rem; vertical-align: -2px; }
+    .hint button {
+      width: 0.95rem;
+      height: 0.95rem;
+      padding: 0;
+      border: 1px solid var(--tertiary);
+      border-radius: 50%;
+      background: transparent;
+      color: var(--secondary);
+      font-size: 0.65rem;
+      font-weight: 700;
+      line-height: 1;
+    }
+    .hint span {
+      position: absolute;
+      z-index: 3;
+      left: 0;
+      bottom: calc(100% + 0.4rem);
+      width: 16.5rem;
+      padding: 0.45rem 0.6rem;
+      border-radius: 8px;
+      background: var(--label);
+      color: var(--bg);
+      font-size: 0.75rem;
+      font-weight: 500;
+      line-height: 1.35;
+      text-align: left;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .hint:hover span, .hint:focus-within span { opacity: 1; }
+    #saute-hint span, #slow-hint span, #keep-warm-hint span { bottom: auto; top: calc(100% + 0.4rem); }
+    #time-caption { line-height: 1.15; }
+    .segment input:focus-visible + span { outline: 2px solid var(--blue); outline-offset: 1px; }
+    .switch {
+      appearance: none;
+      width: 51px;
+      height: 31px;
+      margin: 0;
+      flex: 0 0 auto;
+      border: 0;
+      border-radius: 16px;
+      background: var(--switch-off);
+      position: relative;
+      transition: background 0.2s ease;
+    }
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 27px;
+      height: 27px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15), 0 1px 1px rgba(0, 0, 0, 0.06);
+      transition: transform 0.2s ease;
+    }
+    .switch:checked { background: var(--green); }
+    .switch:checked::after { transform: translateX(20px); }
+    #delay-when .line { min-height: 3.25rem; }
+    .clock { display: flex; align-items: center; gap: 0.3rem; }
+    .clock-part { display: flex; align-items: center; gap: 0.28rem; }
+    .unit { color: var(--secondary); font-size: 0.8125rem; }
+    .colon { color: var(--secondary); font-weight: 600; }
+    .clock select {
+      appearance: none;
+      height: 2rem;
+      padding: 0 0.7rem;
+      border: 0;
+      border-radius: 8px;
+      background: var(--fill);
+      color: var(--blue);
+      font-weight: 600;
+    }
+    .pair-lead {
+      margin: 0;
+      padding: 0.9rem 1rem 0.15rem;
+      color: var(--secondary);
+      font-size: 0.8125rem;
+    }
+    .wizard .pair-lead {
+      color: var(--label);
+      font-size: 1.0625rem;
+      font-weight: 600;
+      padding-bottom: 0.35rem;
+    }
+    .wizard .note, .wizard ol {
+      margin: 0.15rem 0 0.7rem;
+      color: var(--label);
+      font-size: 0.94rem;
+    }
+    .wizard .note { padding: 0 1rem; }
+    .wizard ol { padding: 0 1rem 0 2.15rem; }
+    .wizard li + li { margin-top: 0.35rem; }
+    .wizard button.primary + button.primary,
+    .wizard button.primary + button.text { margin-top: 0.6rem; }
+    #pair-found button {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      text-align: left;
+    }
+    .footnote {
+      margin: 0;
+      padding: 0 1rem 0.8rem;
+      color: var(--secondary);
+      font-size: 0.8125rem;
+      text-align: right;
+    }
+    details.utilities > summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 2.75rem;
+      padding: 0 1rem;
+      cursor: pointer;
+      list-style: none;
+    }
+    details.utilities > summary::-webkit-details-marker { display: none; }
+    details.utilities > summary::after {
+      content: "";
+      width: 0.45rem;
+      height: 0.45rem;
+      border-right: 1.5px solid var(--tertiary);
+      border-bottom: 1.5px solid var(--tertiary);
+      transform: rotate(45deg);
+      transition: transform 0.2s ease;
+    }
+    details.utilities[open] > summary::after { transform: rotate(-135deg) translateY(-2px); }
+    details.utilities > .line {
+      padding-left: 2rem;
+      background-image: linear-gradient(var(--separator), var(--separator));
+      background-repeat: no-repeat;
+      background-size: calc(100% - 2rem) 0.5px;
+      background-position: 2rem 0;
+    }
+    .card > details.utilities:first-child { background-image: none; }
+    details.utilities details.utilities {
+      margin-left: 1.15rem;
+    }
+    details.utilities details.utilities dl.rows > div,
+    details.utilities details.utilities .line {
+      padding-left: 2rem;
+    }
+    details.utilities details.utilities dl.rows > div,
+    details.utilities details.utilities .line,
+    details.utilities details.utilities #timer-form {
+      background-position: 2rem 0;
+    }
+    .choice { position: relative; cursor: pointer; }
+    .choice input { position: absolute; opacity: 0; pointer-events: none; }
+    .choice .value {
+      margin-left: auto;
+      color: var(--secondary);
+      font-variant-numeric: tabular-nums;
+    }
+    .tick {
+      width: 0.7rem;
+      height: 0.4rem;
+      margin-left: 0.65rem;
+      border-left: 2px solid transparent;
+      border-bottom: 2px solid transparent;
+      transform: rotate(-45deg) translateY(-1px);
+    }
+    .choice:has(input:checked) .tick { border-color: var(--blue); }
+    .minutes { border-top: 0.5px solid var(--separator); }
+    @media (prefers-reduced-motion: reduce) {
+      .switch, .switch::after, details.utilities > summary::after, .nudges { transition: none; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Instant Pot Controller</h1>
+    <button type="button" class="text" id="refresh">Refresh</button>
+  </header>
+  <p id="banner" role="status"></p>
+
+  <section id="live" hidden>
+    <h2>Status</h2>
+    <div class="card">
+      <div class="hero">
+        <p id="state">—</p>
+        <p id="program">—</p>
+      </div>
+      <dl class="rows">
+        <div><dt>Temperature</dt><dd id="live-temp">—</dd></div>
+        <div id="live-cook-row"><dt>Cook</dt><dd id="live-cook">—</dd></div>
+        <div id="live-pressure-row"><dt>Pressure</dt><dd id="live-pressure">—</dd></div>
+        <div><dt>Lid</dt><dd id="live-lid">—</dd></div>
+        <div id="live-heat-row"><dt>Heating</dt><dd id="live-heat">—</dd></div>
+        <div id="live-delay-row"><dt>Starts</dt><dd id="live-delay">—</dd></div>
+        <div id="live-warm-row"><dt>Kept warm</dt><dd id="live-warm">—</dd></div>
+        <div id="live-warm-set-row" hidden><dt>Set time</dt><dd id="live-warm-set">—</dd></div>
+        <div id="live-warn-row" hidden><dt>Warning</dt><dd id="live-warn">—</dd></div>
+      </dl>
+      <button type="button" class="stop" id="stop" hidden>Stop</button>
+      <div class="confirm" id="stop-confirm" hidden>
+        <p>Stop the cooker?</p>
+        <div>
+          <button type="button" id="stop-cancel">Cancel</button>
+          <button type="button" id="stop-now">Stop</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="pair" class="wizard" hidden data-current="welcome">
+    <div data-step="welcome">
+      <div class="card">
+        <p class="pair-lead">Welcome.</p>
+        <p class="note">This app runs on this computer and controls an Instant Pot on your home network. Pairing sends the cooker your Wi-Fi so this app can reach it there.</p>
+      </div>
+      <button type="button" class="primary" id="welcome-begin">Begin pairing</button>
+    </div>
+
+    <div data-step="down" hidden>
+      <div class="card">
+        <div id="pair-silent">
+          <p class="pair-lead">The cooker is not responding.</p>
+          <p class="note">It may still be on this Wi-Fi, or it may be waiting on its own setup network after a reset.</p>
+        </div>
+        <div class="line">
+          <button type="button" class="link" id="pair-search">Search this network</button>
+        </div>
+        <p class="note" id="pair-miss" hidden>No cooker answered on this network. After a reset, the display should say APP. Press the Pressure Level button again if it does not, then continue below.</p>
+        <div id="pair-found"></div>
+        <label class="line">
+          <span>Address</span>
+          <input id="pair-host" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Cooker address">
+        </label>
+        <div id="pair-wifi" hidden>
+          <label class="line">
+            <span>Wi-Fi name</span>
+            <input id="pair-ssid" autocomplete="off" aria-label="Wi-Fi name">
+          </label>
+          <label class="line">
+            <span>Wi-Fi password</span>
+            <input id="pair-password" type="password" autocomplete="off" aria-label="Wi-Fi password">
+          </label>
+          <label class="line">
+            <span>Show password</span>
+            <input class="switch" type="checkbox" role="switch" data-reveal="pair-password" aria-label="Show Wi-Fi password">
+          </label>
+        </div>
+      </div>
+      <button type="button" class="primary" id="pair-use">Pair this address</button>
+      <button type="button" class="primary" id="wizard-setup">Reset the Cooker</button>
+      <button type="button" class="text" id="wizard-retry">Try the cooker again</button>
+    </div>
+
+    <div data-step="key" hidden>
+      <div class="card">
+        <p class="pair-lead">The cooker rejected the local key.</p>
+        <p class="note">That happens because the cooker went online. Its internet was not blocked, so it stored a registration and the local key no longer works. Blocking internet now does not erase that registration.</p>
+        <ol>
+          <li>On the router, block internet for this cooker before it joins again. Leave local access open, including TCP port 6444 and UDP port 6445.</li>
+          <li>Reset the cooker. The display should say APP (press the Pressure Level button again if it does not).</li>
+          <li>Pair it again while that internet block stays on.</li>
+        </ol>
+      </div>
+      <button type="button" class="primary" id="key-reset">Reset the Cooker</button>
+    </div>
+
+    <div data-step="reset" hidden>
+      <div class="card">
+        <p class="pair-lead">Erase the old Wi-Fi registration.</p>
+        <ol>
+          <li>Put the cooker in standby.</li>
+          <li>Press and hold the Pressure Level button that has the Wi-Fi symbol.</li>
+          <li>Keep holding after it enters the three-second setup mode.</li>
+          <li>Release after at least ten seconds. The display should say APP (press the Pressure Level button again if it does not).</li>
+          <li>Wait until a Wi-Fi network named Instant_Pot_[serial] appears.</li>
+        </ol>
+        <p class="note">A three-second press does not erase the previous registration. The display has to say APP before the setup network appears.</p>
+      </div>
+      <button type="button" class="primary" id="wizard-to-join">I see the Instant Pot's Wi-Fi network</button>
+    </div>
+
+    <div data-step="join" hidden>
+      <div class="card">
+        <p class="pair-lead">Join the cooker’s Wi-Fi.</p>
+        <p class="note">This page cannot change Wi-Fi. On a Mac, open System Settings, then Wi-Fi. On Windows, open Settings, then Network &amp; internet, then Wi-Fi.</p>
+        <ol>
+          <li>Choose the network named Instant_Pot_[serial].</li>
+          <li>The cooker’s Wi-Fi password is 12345678.</li>
+        </ol>
+      </div>
+      <button type="button" class="primary" id="wizard-to-send">I joined the Instant Pot Wi-Fi network</button>
+    </div>
+
+    <div data-step="send" hidden>
+      <div class="card">
+        <p class="pair-lead">Send the home Wi-Fi to the cooker.</p>
+        <p class="note">Use the 2.4 GHz network. The password is used once and is not stored.</p>
+        <p class="note">Before the cooker joins, block internet for this MAC address on the router. Leave local access open, including TCP port 6444 and UDP port 6445. If it can reach the internet, it stores a registration this app cannot use.</p>
+        <div class="line">
+          <span>MAC address</span>
+          <span id="setup-mac">—</span>
+        </div>
+        <label class="line">
+          <span>Wi-Fi name</span>
+          <input id="setup-ssid" autocomplete="off" aria-label="Home Wi-Fi name">
+        </label>
+        <label class="line">
+          <span>Wi-Fi password</span>
+          <input id="setup-password" type="password" autocomplete="off" aria-label="Home Wi-Fi password">
+        </label>
+        <label class="line">
+          <span>Show password</span>
+          <input class="switch" type="checkbox" role="switch" data-reveal="setup-password" aria-label="Show Wi-Fi password">
+        </label>
+        <div id="setup-secret-row" hidden>
+          <label class="line">
+            <span>Secret Key</span>
+            <input id="setup-secret" autocomplete="off" spellcheck="false" aria-label="Secret Key">
+          </label>
+          <p class="note">The cooker kept its old Secret Key. Enter that key, or reset the cooker if you don't know it.</p>
+          <button type="button" class="text" id="secret-reset">Reset the Cooker</button>
+        </div>
+      </div>
+      <button type="button" class="primary" id="wizard-send">Send to the cooker</button>
+    </div>
+
+    <div data-step="rejoin" hidden>
+      <div class="card">
+        <p class="pair-lead">Rejoin the home Wi-Fi.</p>
+        <p class="note">The cooker is leaving its setup network. This can take a minute. On a Mac, open System Settings, then Wi-Fi. On Windows, open Settings, then Network &amp; internet, then Wi-Fi.</p>
+        <ol>
+          <li>Rejoin <span id="setup-home-name">the home network</span>.</li>
+          <li>Search for the cooker. If it answers, pair it.</li>
+        </ol>
+        <p class="note">Leave its internet blocked, and leave local access open, including TCP port 6444 and UDP port 6445.</p>
+      </div>
+      <button type="button" class="primary" id="wizard-find">Search for the cooker</button>
+    </div>
+    <button type="button" class="text" id="wizard-back" hidden>Back</button>
+  </section>
+
+  <div id="controls">
+  <section id="cook-setup">
+    <form id="cook">
+      <select id="preset" name="name" tabindex="-1" aria-hidden="true"></select>
+      <div class="card">
+        <div class="line">
+          <span id="program-label">Program</span>
+          <button type="button" class="menu" id="preset-button" aria-labelledby="program-label" aria-haspopup="listbox" aria-expanded="false" disabled>
+            <span id="preset-name">Pressure Cook</span>
+          </button>
+        </div>
+        <div class="line">
+          <span>
+            <span id="time-caption">Cook time</span>
+            <span class="hint" id="saute-hint" hidden>
+              <button type="button" aria-label="About sauté time" aria-describedby="saute-tip">i</button>
+              <span id="saute-tip" role="tooltip">Sauté is limited to 30 minutes.</span>
+            </span>
+            <span class="hint" id="slow-hint" hidden>
+              <button type="button" aria-label="About slow cook time" aria-describedby="slow-tip">i</button>
+              <span id="slow-tip" role="tooltip">Slow cook is 30 minutes to 20 hours, in 30 minute steps.</span>
+            </span>
+            <span class="hint" id="keep-warm-hint" hidden>
+              <button type="button" aria-label="About Keep Warm time" aria-describedby="keep-warm-tip">i</button>
+              <span id="keep-warm-tip" role="tooltip">The cooker panel will show total warming time elapsed, not warming time remaining.</span>
+            </span>
+          </span>
+          <span class="clock" id="cook-clock">
+            <span class="clock-part">
+              <span class="clock-field">
+                <input id="cook-hour" data-part="hour" type="number" min="0" max="24" step="1" value="0" inputmode="numeric" aria-label="Hours" required>
+                <span class="nudges">
+                  <button type="button" data-dir="1" aria-label="Hour up">▲</button>
+                  <button type="button" data-dir="-1" aria-label="Hour down">▼</button>
+                </span>
+              </span>
+              <span class="unit">hr</span>
+            </span>
+            <span class="colon" aria-hidden="true">:</span>
+            <span class="clock-part">
+              <span class="clock-field">
+                <input id="cook-minute" data-part="minute" type="number" min="1" max="59" step="1" value="1" inputmode="numeric" aria-label="Minutes" required>
+                <span class="nudges">
+                  <button type="button" data-dir="1" aria-label="Minute up">▲</button>
+                  <button type="button" data-dir="-1" aria-label="Minute down">▼</button>
+                </span>
+              </span>
+              <span class="unit">min</span>
+            </span>
+          </span>
+          <span id="yogurt-boil" hidden>Boils / Pasteurizes</span>
+        </div>
+        <div class="line stack" id="pressure-level">
+          <span id="pressure-label">Pressure</span>
+          <div class="segment" role="radiogroup" aria-labelledby="pressure-label">
+            <label><input type="radio" name="pressure" value="low"><span>Low</span></label>
+            <label><input type="radio" name="pressure" value="high" checked><span>High</span></label>
+          </div>
+        </div>
+        <div class="line stack" id="heating" hidden>
+          <span id="adjust-label">Heating
+            <span class="hint">
+              <button type="button" aria-label="About heating" aria-describedby="heating-tip">i</button>
+              <span id="heating-tip" role="tooltip">Less, Normal, and More are low, medium, and high heat.</span>
+            </span>
+          </span>
+          <div class="segment" role="radiogroup" aria-labelledby="adjust-label">
+            <label><input type="radio" name="adjust" value="less"><span>Less</span></label>
+            <label><input type="radio" name="adjust" value="normal" checked><span>Normal</span></label>
+            <label><input type="radio" name="adjust" value="more"><span>More</span></label>
+          </div>
+        </div>
+        <label class="line" id="keep-warm-row">
+          <span>Keep warm after cooking</span>
+          <input id="keep-warm" class="switch" name="keep_warm" type="checkbox" role="switch">
+        </label>
+        <label class="line" id="delay-start-row">
+          <span>Delay start</span>
+          <input id="delay-start" class="switch" type="checkbox" role="switch">
+        </label>
+        <div id="delay-when" hidden>
+          <div class="line">
+            <span>Starts</span>
+            <span class="clock" id="start-clock">
+              <span class="clock-field">
+                <input id="start-hour" data-part="hour" type="number" min="1" max="12" step="1" inputmode="numeric" aria-label="Hour">
+                <span class="nudges">
+                  <button type="button" data-for="start-hour" data-dir="1" aria-label="Hour up">▲</button>
+                  <button type="button" data-for="start-hour" data-dir="-1" aria-label="Hour down">▼</button>
+                </span>
+              </span>
+              <span class="colon" aria-hidden="true">:</span>
+              <span class="clock-field">
+                <input id="start-minute" data-part="minute" type="number" min="0" max="59" step="1" inputmode="numeric" aria-label="Minute">
+                <span class="nudges">
+                  <button type="button" data-for="start-minute" data-dir="1" aria-label="Minute up">▲</button>
+                  <button type="button" data-for="start-minute" data-dir="-1" aria-label="Minute down">▼</button>
+                </span>
+              </span>
+              <select id="start-ampm" data-part="ampm" aria-label="AM or PM">
+                <option>AM</option>
+                <option>PM</option>
+              </select>
+            </span>
+          </div>
+          <p id="delay-wait" class="footnote"></p>
+        </div>
+      </div>
+      <button class="primary" id="start" type="submit" disabled>Start</button>
+    </form>
+  </section>
+
+  <section>
+    <div class="card">
+      <details class="utilities">
+        <summary>Settings</summary>
+        <label class="line">
+          <span>Sound</span>
+          <input id="sound-toggle" class="switch" type="checkbox" role="switch">
+        </label>
+        <label class="line">
+          <span>Time zone</span>
+          <select id="zone" class="picker" disabled></select>
+        </label>
+      </details>
+      <details class="utilities">
+        <summary>Utilities</summary>
+        <details class="utilities status">
+          <summary>Status</summary>
+          <dl class="rows">
+            <div><dt>MAC address</dt><dd id="mac">—</dd></div>
+            <div><dt>Time</dt><dd id="cooker-clock">—</dd></div>
+            <div><dt>State</dt><dd id="state-detail">—</dd></div>
+            <div><dt>Heat sensor</dt><dd id="heat">—</dd></div>
+            <div><dt>Sound</dt><dd id="sound">—</dd></div>
+            <div><dt>Error</dt><dd id="error">—</dd></div>
+          </dl>
+        </details>
+        <details class="utilities">
+          <summary>Delay start time slots</summary>
+        <form id="timer-form">
+          <label class="line choice">
+            <input type="radio" name="timer-number" value="1" checked>
+            <span>Slot 1</span>
+            <span id="timer1-now" class="value"></span>
+            <span class="tick" aria-hidden="true"></span>
+          </label>
+          <label class="line choice">
+            <input type="radio" name="timer-number" value="2">
+            <span>Slot 2</span>
+            <span id="timer2-now" class="value"></span>
+            <span class="tick" aria-hidden="true"></span>
+          </label>
+          <div class="line">
+            <span>Time</span>
+            <span class="clock" id="timer-clock">
+              <span class="clock-field">
+                <input id="timer-hour" data-part="hour" type="number" min="1" max="12" step="1" inputmode="numeric" aria-label="Delay start hour">
+                <span class="nudges">
+                  <button type="button" data-for="timer-hour" data-dir="1" aria-label="Delay start hour up">▲</button>
+                  <button type="button" data-for="timer-hour" data-dir="-1" aria-label="Delay start hour down">▼</button>
+                </span>
+              </span>
+              <span class="colon" aria-hidden="true">:</span>
+              <span class="clock-field">
+                <input id="timer-minute" data-part="minute" type="number" min="0" max="59" step="1" inputmode="numeric" aria-label="Delay start minute">
+                <span class="nudges">
+                  <button type="button" data-for="timer-minute" data-dir="1" aria-label="Delay start minute up">▲</button>
+                  <button type="button" data-for="timer-minute" data-dir="-1" aria-label="Delay start minute down">▼</button>
+                </span>
+              </span>
+              <select id="timer-ampm" data-part="ampm" aria-label="Delay start AM or PM">
+                <option>AM</option>
+                <option>PM</option>
+              </select>
+            </span>
+            <button class="link" type="submit">Save</button>
+          </div>
+        </form>
+        </details>
+      </details>
+    </div>
+  </section>
+  </div>
+  <ul id="preset-list" role="listbox" aria-labelledby="program-label" hidden></ul>
+</main>
+<script>
+const banner = document.querySelector("#banner");
+const startButton = document.querySelector("#start");
+let cooking = false;
+let requestBusy = false;
+let statusTimer = 0;
+
+function lidText(status) {
+  if (status.lid_is_open === true) return "Open";
+  if (status.lid_is_open === false) return "Closed";
+  return "Unknown";
+}
+
+const STATE_NAMES = {
+  standby: "Ready",
+  delayed_execute: "Delayed",
+  execute: "Cooking",
+  keep_warm: "Keep Warm",
+};
+
+function words(value) {
+  if (!value) return "—";
+  return String(value).replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
+function presetName(name) {
+  if (name === "manual") return "Pressure Cook";
+  return words(name);
+}
+
+// These programs have no High/Low pressure choice.
+const NO_PRESSURE = new Set(["slow_cook", "saute", "yogurt", "keep_warm"]);
+// Less, Normal, and More mean a temperature on these programs.
+const HEATING = {
+  slow_cook: "Less, Normal, and More are low, medium, and high heat.",
+  saute: "Less simmers, Normal sears, and More stir-fries or browns.",
+  yogurt: "Less ferments rice, Normal ferments milk, and More pasteurizes it.",
+  keep_warm: "Less, Normal, and More are warming temperatures.",
+};
+// Sauté and Yogurt cannot keep warm afterward and cannot delay the start.
+const NO_SCHEDULE = new Set(["saute", "yogurt"]);
+
+function syncPressure() {
+  const locked = NO_PRESSURE.has(document.querySelector("#preset").value);
+  const level = document.querySelector("#pressure-level");
+  level.hidden = locked;
+  for (const input of level.querySelectorAll("input[name='pressure']")) input.disabled = locked;
+}
+
+function syncHeating() {
+  const tip = HEATING[document.querySelector("#preset").value];
+  const heating = document.querySelector("#heating");
+  heating.hidden = !tip;
+  if (tip) document.querySelector("#heating-tip").textContent = tip;
+  for (const input of heating.querySelectorAll("input[name='adjust']")) input.disabled = !tip;
+}
+
+function syncSchedule() {
+  const name = document.querySelector("#preset").value;
+  const hide = NO_SCHEDULE.has(name);
+  // Keep Warm is already the warming program. A delayed start is stored as 12:00 AM, so it is not offered.
+  document.querySelector("#keep-warm-row").hidden = hide || name === "keep_warm";
+  document.querySelector("#delay-start-row").hidden = hide || name === "keep_warm";
+  showDelayWait();
+}
+
+// Slow cook accepts 30 minute steps from 30 minutes through 20 hours.
+function slowCookMinutes(value) {
+  if (!Number.isFinite(value) || value < 30 || value > 1200 || value % 30 !== 0) return null;
+  return value;
+}
+
+function cookRange() {
+  const name = document.querySelector("#preset").value;
+  if (name === "saute") return { min: 1, max: 30, step: 1 };
+  if (name === "slow_cook") return { min: 30, max: 20 * 60, step: 30 };
+  if (name === "keep_warm") return { min: 10, max: 99 * 60 + 50, step: 1 };
+  return { min: 1, max: 24 * 60, step: 1 };
+}
+
+function readPart(input) {
+  if (input.value === "") return null;
+  const value = Math.floor(Number(input.value));
+  return Number.isFinite(value) ? value : null;
+}
+
+function readCookMinutes() {
+  const hours = readPart(document.querySelector("#cook-hour"));
+  const minutes = readPart(document.querySelector("#cook-minute"));
+  if (hours == null || minutes == null) return null;
+  return hours * 60 + minutes;
+}
+
+function writeCookTime(total) {
+  document.querySelector("#cook-hour").value = String(Math.floor(total / 60));
+  document.querySelector("#cook-minute").value = String(total % 60);
+}
+
+function cookTimeFits(total, range) {
+  return total != null && total >= range.min && total <= range.max && (total - range.min) % range.step === 0;
+}
+
+// Sets each field's limits. A typed number stays put so Start can reject it.
+function syncCookLimits(snap) {
+  const hour = document.querySelector("#cook-hour");
+  const minute = document.querySelector("#cook-minute");
+  const name = document.querySelector("#preset").value;
+  const slow = name === "slow_cook";
+  const saute = name === "saute";
+  document.querySelector("#slow-hint").hidden = !slow;
+  document.querySelector("#saute-hint").hidden = !saute;
+  document.querySelector("#keep-warm-hint").hidden = name !== "keep_warm";
+  const range = cookRange();
+  if (snap && slow && !cookTimeFits(readCookMinutes(), range)) writeCookTime(240);
+  hour.min = "0";
+  hour.step = "1";
+  hour.max = saute ? "24" : String(Math.floor(range.max / 60));
+  const hours = readPart(hour);
+  // Hours and minutes wrap separately. Minutes do not carry into the hour.
+  if (saute) {
+    minute.min = "1";
+    minute.max = "30";
+    minute.step = "1";
+  } else if (slow) {
+    minute.min = "0";
+    minute.max = "30";
+    minute.step = "30";
+  } else if (name === "keep_warm" && hours === 0) {
+    minute.min = "10";
+    minute.max = "59";
+    minute.step = "1";
+  } else if (name === "keep_warm" && hours === 99) {
+    minute.min = "0";
+    minute.max = "50";
+    minute.step = "1";
+  } else if (hours === 0) {
+    minute.min = "1";
+    minute.max = "59";
+    minute.step = "1";
+  } else {
+    minute.min = "0";
+    minute.max = "59";
+    minute.step = "1";
+  }
+  hour.setCustomValidity("");
+  minute.setCustomValidity("");
+  if (saute && hours > 0) hour.setCustomValidity("Sauté is limited to 30 minutes.");
+  const total = readCookMinutes();
+  if (name === "keep_warm" && total != null && total < 10) {
+    minute.setCustomValidity("Keep warm must be at least 10 minutes.");
+  } else if (name === "keep_warm" && total != null && total > 99 * 60 + 50) {
+    minute.setCustomValidity("Keep warm is limited to 99:50.");
+  }
+  const minuteOk = !minute.validity.rangeUnderflow && !minute.validity.rangeOverflow && !minute.validity.stepMismatch && !minute.validity.badInput && minute.value !== "";
+  if (!minute.validity.customError && minuteOk && total != null && !cookTimeFits(total, range)) {
+    if (slow) minute.setCustomValidity("Slow cook is 30 minutes to 20 hours, in 30 minute steps.");
+    else if (name === "keep_warm" && total < 10) minute.setCustomValidity("Keep warm must be at least 10 minutes.");
+    else if (!saute && total < 1) minute.setCustomValidity("Cook time must be at least 1 minute.");
+    else if (!saute) minute.setCustomValidity("Cook time must be 24 hours or less.");
+  }
+}
+
+// Normal time shown when that program is selected.
+const NORMAL_MINUTES = {
+  soup: 30,
+  rice: 12,
+  meat: 35,
+  multigrain: 40,
+  bean: 30,
+  porridge: 20,
+  cake: 40,
+  steam: 10,
+  manual: 10,
+  slow_cook: 4 * 60,
+  saute: 30,
+  keep_warm: 10 * 60,
+};
+
+function yogurtLevel() {
+  const picked = document.querySelector("#heating input[name='adjust']:checked");
+  return picked ? picked.value : "normal";
+}
+
+// Yogurt's Less, Normal, and More are the front panel's preset times.
+function applyYogurtTime() {
+  const boilNote = document.querySelector("#yogurt-boil");
+  const clock = document.querySelector("#cook-clock");
+  const yogurt = document.querySelector("#preset").value === "yogurt";
+  const boil = yogurt && yogurtLevel() === "more";
+  boilNote.hidden = !boil;
+  clock.hidden = boil;
+  for (const input of clock.querySelectorAll("input")) input.disabled = boil;
+  if (!yogurt || boil) return;
+  writeCookTime(yogurtLevel() === "less" ? 24 * 60 : 8 * 60);
+  syncCookLimits(false);
+}
+
+function applyProgramDefault() {
+  const normal = document.querySelector("#heating input[value='normal']");
+  if (normal) normal.checked = true;
+  const name = document.querySelector("#preset").value;
+  if (name === "yogurt") {
+    applyYogurtTime();
+    return;
+  }
+  document.querySelector("#yogurt-boil").hidden = true;
+  const clock = document.querySelector("#cook-clock");
+  clock.hidden = false;
+  for (const input of clock.querySelectorAll("input")) input.disabled = false;
+  const minutes = NORMAL_MINUTES[name];
+  if (minutes != null) writeCookTime(minutes);
+  syncCookLimits(false);
+}
+
+function syncProgram() {
+  syncPressure();
+  syncHeating();
+  syncSchedule();
+  applyProgramDefault();
+  const chosen = document.querySelector("#preset").selectedOptions[0];
+  document.querySelector("#preset-name").textContent = chosen ? chosen.textContent : "Pressure Cook";
+}
+
+const presetButton = document.querySelector("#preset-button");
+const presetList = document.querySelector("#preset-list");
+
+// Places the program list under the button, and keeps it inside the window.
+function placePresetList() {
+  const rect = presetButton.getBoundingClientRect();
+  const gap = 6;
+  const edge = 12;
+  const spaceBelow = window.innerHeight - rect.bottom - gap - edge;
+  const spaceAbove = rect.top - gap - edge;
+  presetList.style.right = `${Math.max(edge, window.innerWidth - rect.right)}px`;
+  presetList.style.left = "auto";
+  if (spaceBelow >= 160 || spaceBelow >= spaceAbove) {
+    presetList.style.top = `${rect.bottom + gap}px`;
+    presetList.style.maxHeight = `${Math.max(spaceBelow, 0)}px`;
+    return;
+  }
+  presetList.style.top = `${edge}px`;
+  presetList.style.maxHeight = `${Math.max(spaceAbove, 0)}px`;
+}
+
+function closePresetList() {
+  presetList.hidden = true;
+  presetList.replaceChildren();
+  presetButton.setAttribute("aria-expanded", "false");
+}
+
+function openPresetList() {
+  const select = document.querySelector("#preset");
+  presetList.replaceChildren();
+  for (const child of select.children) {
+    if (child.tagName === "HR") {
+      const rule = document.createElement("li");
+      rule.className = "rule";
+      rule.setAttribute("role", "separator");
+      presetList.append(rule);
+      continue;
+    }
+    const item = document.createElement("li");
+    item.setAttribute("role", "option");
+    item.setAttribute("aria-selected", child.selected ? "true" : "false");
+    item.textContent = child.textContent;
+    if (child.selected) item.className = "on";
+    item.addEventListener("click", () => {
+      select.value = child.value;
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+      closePresetList();
+    });
+    presetList.append(item);
+  }
+  presetList.hidden = false;
+  presetButton.setAttribute("aria-expanded", "true");
+  placePresetList();
+}
+
+function minutes(value) {
+  return value == null ? "—" : `${value} min`;
+}
+
+function keepWarmSetMinutes(status) {
+  // Bytes 36–37 are the Keep Warm duration that was set. cook_time is minutes already elapsed.
+  const extra = status.unknown_34_39 || [];
+  const hours = Number(extra[2]);
+  const mins = Number(extra[3]);
+  if (Number.isInteger(hours) && Number.isInteger(mins) && hours >= 0 && mins >= 0 && mins < 60) {
+    return hours * 60 + mins;
+  }
+  return null;
+}
+
+const RUNNING = new Set([
+  "preparing", "delayed_execute", "execute", "pressure", "half_change", "keep_warm",
+]);
+
+let cookerSetup = null;
+let setupMatched = false;
+
+// Uses the program still stored on the cooker. Anything this page cannot start becomes Pressure Cook.
+function programOnCooker(preset) {
+  const select = document.querySelector("#preset");
+  if (!preset || preset === "diy" || String(preset).startsWith("unknown")) return "manual";
+  return [...select.options].some((option) => option.value === preset) ? preset : "manual";
+}
+
+function matchCookerSetup(status) {
+  cookerSetup = status;
+  const select = document.querySelector("#preset");
+  if (!select.options.length) return;
+  const name = programOnCooker(status.preset);
+  if (select.value !== name) {
+    select.value = name;
+    syncProgram();
+  }
+  const delay = Number(status.delay_time);
+  const box = document.querySelector("#delay-start");
+  // Minute 0 is 12:00 AM, which this cooker leaves in place when delay is unset.
+  const delaySet = Number.isInteger(delay) && delay > 0 && delay < 24 * 60 && !NO_SCHEDULE.has(select.value) && select.value !== "keep_warm";
+  if (delaySet) {
+    applyStoredClock(document.querySelector("#start-clock"), delay);
+    box.checked = true;
+  } else {
+    box.checked = false;
+    fillClock();
+  }
+  showDelayWait();
+  setupMatched = true;
+}
+
+function show(status) {
+  const pair = document.querySelector("#pair");
+  if (!pair.hidden) {
+    if (pair.dataset.current !== "down" && pair.dataset.current !== "key") return;
+    showPaired(true);
+  }
+  const wasCooking = cooking;
+  cooking = RUNNING.has(status.command_type);
+  document.querySelector("#live").hidden = !cooking;
+  document.querySelector("#cook-setup").hidden = cooking;
+  if (cooking) closePresetList();
+  const confirm = document.querySelector("#stop-confirm");
+  const stop = document.querySelector("#stop");
+  if (!cooking) {
+    confirm.hidden = true;
+    stop.hidden = true;
+  } else if (confirm.hidden) {
+    stop.hidden = false;
+  }
+  const keepWarmProgram = status.preset === "keep_warm" && RUNNING.has(status.command_type);
+  const stateName = keepWarmProgram && status.command_type === "execute"
+    ? "Keep Warm"
+    : (STATE_NAMES[status.command_type] || words(status.command_type));
+  const programName = presetName(status.preset);
+  const state = document.querySelector("#state");
+  state.textContent = stateName;
+  state.dataset.hot = cooking && status.command_type !== "delayed_execute" ? "1" : "0";
+  state.dataset.wait = status.command_type === "delayed_execute" ? "1" : "0";
+  document.querySelector("#state-detail").textContent = stateName;
+  document.querySelector("#program").textContent = programName;
+  const lidLabel = lidText(status);
+  const liveLid = document.querySelector("#live-lid");
+  liveLid.textContent = lidLabel;
+  liveLid.dataset.closed = status.lid_is_open === false ? "1" : "0";
+  const temperature = status.below_temp == null ? "—" : `${status.below_temp}°C`;
+  document.querySelector("#heat").textContent = temperature;
+  document.querySelector("#live-temp").textContent = temperature;
+  const pressureCook = !NO_PRESSURE.has(status.preset);
+  // On a pressure program, cook_time stays on the Less/Normal/More preset. pressure_time is the timer that runs.
+  const cookMinutes = pressureCook && status.pressure_time ? status.pressure_time : status.cook_time;
+  document.querySelector("#live-cook").textContent = minutes(cookMinutes);
+  document.querySelector("#live-pressure-row").hidden = !pressureCook;
+  document.querySelector("#live-pressure").textContent = words(status.pressure);
+  const usesHeat = Boolean(HEATING[status.preset]);
+  document.querySelector("#live-heat-row").hidden = !usesHeat;
+  document.querySelector("#live-heat").textContent = words(status.adjust);
+  const delayed = status.command_type === "delayed_execute";
+  document.querySelector("#live-delay-row").hidden = !delayed;
+  document.querySelector("#live-delay").textContent = startClockLabel(status.delay_time, status.command_type);
+  const warming = status.command_type === "keep_warm" || keepWarmProgram;
+  document.querySelector("#live-cook-row").hidden = warming;
+  document.querySelector("#live-warm-row").hidden = !warming;
+  const warmMinutes = status.preset === "keep_warm" ? status.cook_time : status.warm_time;
+  document.querySelector("#live-warm").textContent = minutes(warmMinutes);
+  const setRow = document.querySelector("#live-warm-set-row");
+  const setMinutes = status.preset === "keep_warm" ? keepWarmSetMinutes(status) : null;
+  setRow.hidden = !warming || setMinutes == null;
+  document.querySelector("#live-warm-set").textContent = minutes(setMinutes);
+  const warnings = [];
+  if (status.is_burning) warnings.push("Burn");
+  if (status.error_code && status.error_code !== "no_error") warnings.push(words(status.error_code));
+  const warn = document.querySelector("#live-warn");
+  document.querySelector("#live-warn-row").hidden = warnings.length === 0;
+  warn.textContent = warnings.join(", ") || "—";
+  warn.dataset.bad = warnings.length ? "1" : "0";
+  const muted = Boolean(status.is_muted);
+  document.querySelector("#sound").textContent = muted ? "Muted" : "On";
+  document.querySelector("#sound-toggle").checked = !muted;
+  const error = document.querySelector("#error");
+  const clear = !status.error_code || status.error_code === "no_error";
+  error.textContent = clear ? "None" : words(status.error_code);
+  error.dataset.bad = clear ? "0" : "1";
+  timerValues[1] = status.timer1;
+  timerValues[2] = status.timer2;
+  document.querySelector("#timer1-now").textContent = storedClock(status.timer1);
+  document.querySelector("#timer2-now").textContent = storedClock(status.timer2);
+  if (!document.querySelector("#timer-form").contains(document.activeElement)) showSelectedTimer();
+  if (!cooking && (!setupMatched || wasCooking)) matchCookerSetup(status);
+  followCook();
+}
+
+async function api(path, body, quiet) {
+  requestBusy = true;
+  try {
+    if (!quiet) {
+      banner.className = "busy";
+      banner.textContent = "Talking to the cooker…";
+    }
+    const response = await fetch(path, body == null ? undefined : {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(body),
+    });
+    const payload = await response.json();
+    if (!response.ok) {
+      const error = new Error(payload.error || response.statusText);
+      error.needsWifi = Boolean(payload.needs_wifi);
+      error.needsSecret = Boolean(payload.needs_secret);
+      throw error;
+    }
+    if (!quiet || banner.className === "error") {
+      banner.textContent = "";
+      banner.className = "";
+    }
+    return payload;
+  } finally {
+    requestBusy = false;
+  }
+}
+
+// Asks for status every 5 seconds while a program is running.
+function followCook() {
+  if (cooking) {
+    if (!statusTimer) statusTimer = setInterval(pollStatus, 5000);
+    return;
+  }
+  if (statusTimer) {
+    clearInterval(statusTimer);
+    statusTimer = 0;
+  }
+}
+
+function cookerSilent(error) {
+  return /timed out|time(?:d )?out|host is down|no route|unreachable|connection refused|network is down|\[Errno |socket\.timeout|no discovery response/i.test(String(error && error.message || ""));
+}
+
+function keyRejected(error) {
+  return /key agreement/i.test(String(error && error.message || ""));
+}
+
+function onCookerError(error) {
+  const pair = document.querySelector("#pair");
+  const current = pair.dataset.current;
+  if (!pair.hidden && current !== "down" && current !== "key") return;
+  if (keyRejected(error)) {
+    offerKey();
+    return;
+  }
+  if (cookerSilent(error)) {
+    offerPairing(pair.hidden ? "" : "Still not responding.");
+    return;
+  }
+  banner.className = "error";
+  banner.textContent = error.message;
+}
+
+async function pollStatus() {
+  if (!cooking || requestBusy || document.hidden) return;
+  if (!document.querySelector("#pair").hidden) return;
+  try {
+    show(await api("/api/status", null, true));
+  } catch (error) {
+    onCookerError(error);
+  }
+}
+
+async function refresh() {
+  try {
+    show(await api("/api/status"));
+  } catch (error) {
+    onCookerError(error);
+  }
+}
+
+function clockFromMinutes(total) {
+  const safe = Number(total);
+  const minutes = ((Number.isFinite(safe) ? safe : 0) % (24 * 60) + 24 * 60) % (24 * 60);
+  const hour24 = Math.floor(minutes / 60);
+  const minute = minutes % 60;
+  let hour12 = hour24 % 12;
+  if (hour12 === 0) hour12 = 12;
+  return { hour12, minute, pm: hour24 >= 12 };
+}
+
+function formatClock(total) {
+  const clock = clockFromMinutes(total);
+  return `${clock.hour12}:${String(clock.minute).padStart(2, "0")} ${clock.pm ? "PM" : "AM"}`;
+}
+
+function applyClock(when) {
+  applyStoredClock(document.querySelector("#start-clock"), when.getHours() * 60 + when.getMinutes());
+}
+
+function fillClock() {
+  const five = new Date();
+  five.setHours(17, 0, 0, 0);
+  applyClock(five);
+}
+
+function clockPartsFrom(clock) {
+  let hour = Number(clock.querySelector("[data-part=hour]").value);
+  let minute = Number(clock.querySelector("[data-part=minute]").value);
+  let pm = clock.querySelector("[data-part=ampm]").value === "PM";
+  if (!Number.isFinite(hour) || !Number.isFinite(minute)) return null;
+  hour = Math.floor(hour);
+  minute = Math.floor(minute);
+  if (minute < 0 || minute > 59) return null;
+  if (hour === 0) hour = 12;
+  if (hour > 12 && hour <= 23) {
+    pm = hour >= 12;
+    hour %= 12;
+    if (hour === 0) hour = 12;
+  }
+  if (hour < 1 || hour > 12) return null;
+  return { hour, minute, pm };
+}
+
+function minutesFromClock(clock) {
+  const parts = clockPartsFrom(clock);
+  if (!parts) return null;
+  let hour = parts.hour === 12 ? 0 : parts.hour;
+  if (parts.pm) hour += 12;
+  return hour * 60 + parts.minute;
+}
+
+function startClockMinutes() {
+  // Delay start is minutes after midnight. 0 is 12:00 AM.
+  return minutesFromClock(document.querySelector("#start-clock"));
+}
+
+const timerValues = {1: 0, 2: 0};
+
+function storedClock(value) {
+  if (value == null) return "";
+  return formatClock(value);
+}
+
+function applyStoredClock(clock, minutes) {
+  const parts = clockFromMinutes(minutes);
+  clock.querySelector("[data-part=hour]").value = String(parts.hour12);
+  clock.querySelector("[data-part=minute]").value = String(parts.minute).padStart(2, "0");
+  clock.querySelector("[data-part=ampm]").value = parts.pm ? "PM" : "AM";
+}
+
+function showSelectedTimer() {
+  const selected = document.querySelector("input[name='timer-number']:checked");
+  applyStoredClock(document.querySelector("#timer-clock"), timerValues[selected.value]);
+}
+
+function delayMinutes() {
+  const clock = startClockMinutes();
+  if (clock == null) return null;
+  const now = new Date();
+  const start = new Date(now);
+  start.setHours(Math.floor(clock / 60), clock % 60, 0, 0);
+  let minutesUntil = Math.ceil((start.getTime() - now.getTime()) / 60000);
+  if (minutesUntil <= 0) minutesUntil += 24 * 60;
+  return minutesUntil;
+}
+
+function startClockLabel(value, command) {
+  if (value == null || (value === 0 && command !== "delayed_execute")) return "—";
+  return formatClock(value);
+}
+
+function delayArmed() {
+  const row = document.querySelector("#delay-start-row");
+  return !row.hidden && document.querySelector("#delay-start").checked;
+}
+
+function showDelayWait() {
+  const wait = document.querySelector("#delay-wait");
+  const delayed = delayArmed();
+  document.querySelector("#delay-when").hidden = !delayed;
+  startButton.textContent = delayed ? "Start later" : "Start";
+  if (!delayed) {
+    wait.textContent = "";
+    return;
+  }
+  const total = delayMinutes();
+  if (total == null) {
+    wait.textContent = "Enter a start time";
+    return;
+  }
+  const hours = Math.floor(total / 60);
+  const mins = total % 60;
+  wait.textContent = `Wait ${hours}:${String(mins).padStart(2, "0")}`;
+}
+
+fillClock();
+document.querySelector("#delay-start").addEventListener("change", showDelayWait);
+for (const id of ["#start-hour", "#start-minute"]) {
+  document.querySelector(id).addEventListener("input", showDelayWait);
+}
+function stepClock(input, dir) {
+  const min = Number(input.min);
+  const max = Number(input.max);
+  let value = Number(input.value);
+  if (!Number.isFinite(value)) value = min;
+  value += dir;
+  if (value > max) value = min;
+  if (value < min) value = max;
+  input.value = String(value);
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
+for (const button of document.querySelectorAll(".nudges button[data-for]")) {
+  button.addEventListener("click", () => {
+    stepClock(document.querySelector("#" + button.dataset.for), Number(button.dataset.dir));
+  });
+}
+function stepOwn(input, dir) {
+  const min = Number(input.min);
+  const max = Number(input.max);
+  const step = Number(input.step) || 1;
+  let value = Math.floor(Number(input.value));
+  if (input.value === "" || !Number.isFinite(value) || value < min || value > max) {
+    input.value = String(dir > 0 ? min : max);
+  } else if ((value - min) % step !== 0) {
+    value = min + (dir > 0 ? Math.ceil((value - min) / step) : Math.floor((value - min) / step)) * step;
+    if (value > max) value = min;
+    if (value < min) value = max;
+    input.value = String(value);
+  } else {
+    value += dir * step;
+    if (value > max) value = min;
+    if (value < min) value = max;
+    input.value = String(value);
+  }
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+}
+for (const button of document.querySelectorAll(".nudges button")) button.tabIndex = -1;
+for (const button of document.querySelectorAll("#cook-clock .nudges button")) {
+  button.addEventListener("click", () => {
+    stepOwn(button.parentElement.parentElement.querySelector("input"), Number(button.dataset.dir));
+  });
+}
+for (const input of document.querySelectorAll("#cook-clock input")) {
+  input.addEventListener("input", () => syncCookLimits(false));
+  input.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+    event.preventDefault();
+    stepOwn(input, event.key === "ArrowUp" ? 1 : -1);
+  });
+}
+for (const input of document.querySelectorAll(".clock [data-part=hour], .clock [data-part=minute]")) {
+  if (input.closest("#cook-clock")) continue;
+  input.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+    event.preventDefault();
+    stepClock(event.target, event.key === "ArrowUp" ? 1 : -1);
+  });
+}
+for (const clock of document.querySelectorAll(".clock")) {
+  if (clock.id === "cook-clock") continue;
+  clock.querySelector("[data-part=hour]").addEventListener("blur", () => {
+    const parts = clockPartsFrom(clock);
+    if (!parts) return;
+    clock.querySelector("[data-part=hour]").value = String(parts.hour);
+    clock.querySelector("[data-part=minute]").value = String(parts.minute).padStart(2, "0");
+    clock.querySelector("[data-part=ampm]").value = parts.pm ? "PM" : "AM";
+    if (clock.id === "start-clock") showDelayWait();
+  });
+  clock.querySelector("[data-part=minute]").addEventListener("blur", (event) => {
+    const minute = Number(event.target.value);
+    if (Number.isFinite(minute) && minute >= 0 && minute <= 59) {
+      event.target.value = String(Math.floor(minute)).padStart(2, "0");
+    }
+    if (clock.id === "start-clock") showDelayWait();
+  });
+  clock.querySelector("[data-part=ampm]").addEventListener("change", () => {
+    if (clock.id === "start-clock") showDelayWait();
+  });
+}
+document.querySelector("#refresh").addEventListener("click", refresh);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && cooking) pollStatus();
+});
+document.querySelector("#stop").addEventListener("click", () => {
+  document.querySelector("#stop").hidden = true;
+  document.querySelector("#stop-confirm").hidden = false;
+});
+document.querySelector("#stop-cancel").addEventListener("click", () => {
+  document.querySelector("#stop-confirm").hidden = true;
+  document.querySelector("#stop").hidden = !cooking;
+});
+document.querySelector("#stop-now").addEventListener("click", async () => {
+  try {
+    show(await api("/api/stop", {}));
+  } catch (error) {
+    banner.className = "error";
+    banner.textContent = error.message;
+  }
+});
+document.querySelector("#cook").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = new FormData(event.target);
+  const cookTime = readCookMinutes();
+  const body = {
+    name: form.get("name"),
+    cook_time: cookTime,
+    pressure: form.get("pressure"),
+    adjust: form.get("adjust"),
+    keep_warm: !document.querySelector("#keep-warm-row").hidden && document.querySelector("#keep-warm").checked,
+  };
+  // Pressure programs run pressure_time. Zero there runs the preset length instead.
+  if (!NO_PRESSURE.has(body.name)) body.pressure_time = cookTime;
+  if (body.name === "slow_cook") {
+    body.pressure_time = 0;
+    body.pressure = "low";
+  }
+  try {
+    const pasteurize = body.name === "yogurt" && body.adjust === "more";
+    if (pasteurize) body.cook_time = 0;
+    else if (cookTime == null) throw new Error("Enter a cook time");
+    if (body.name === "slow_cook" && slowCookMinutes(cookTime) == null) {
+      throw new Error("Slow cook is 30 minutes to 20 hours, in 30 minute steps");
+    }
+    if (delayArmed()) {
+      const delay = startClockMinutes();
+      if (delay == null) throw new Error("Enter a start time");
+      body.delay_time = delay;
+    }
+    show(await api("/api/preset", body));
+  } catch (error) {
+    banner.className = "error";
+    banner.textContent = error.message;
+  }
+});
+document.querySelector("#sound-toggle").addEventListener("change", async (event) => {
+  const enabled = event.target.checked;
+  try {
+    show(await api("/api/sound", {enabled}));
+  } catch (error) {
+    event.target.checked = !enabled;
+    banner.className = "error";
+    banner.textContent = error.message;
+  }
+});
+for (const input of document.querySelectorAll("input[name='timer-number']")) {
+  input.addEventListener("change", showSelectedTimer);
+}
+document.querySelector("#timer-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const minutes = minutesFromClock(document.querySelector("#timer-clock"));
+  if (minutes == null) {
+    banner.className = "error";
+    banner.textContent = "Enter a time";
+    return;
+  }
+  try {
+    show(await api("/api/timer", {
+      number: Number(document.querySelector("input[name='timer-number']:checked").value),
+      minutes,
+    }));
+  } catch (error) {
+    banner.className = "error";
+    banner.textContent = error.message;
+  }
+});
+
+const zoneSelect = document.querySelector("#zone");
+let zoneReady = false;
+let zonesReady = false;
+let selectedZone = null;
+let pendingTime = null;
+let timeRequest = null;
+
+function clockFace(info) {
+  return formatClock(info.hour * 60 + info.minute);
+}
+
+function fillZones(zones) {
+  const groups = new Map();
+  for (const zone of zones) {
+    const slash = zone.name.indexOf("/");
+    const region = slash === -1 ? "Other" : zone.name.slice(0, slash);
+    const label = (slash === -1 ? zone.name : zone.name.slice(slash + 1)).replaceAll("_", " ");
+    let group = groups.get(region);
+    if (!group) {
+      group = document.createElement("optgroup");
+      group.label = region;
+      groups.set(region, group);
+    }
+    const option = document.createElement("option");
+    option.value = String(zone.id);
+    option.textContent = label;
+    group.append(option);
+  }
+  const regions = [...groups.keys()].filter((name) => name !== "Other").sort();
+  if (groups.has("Other")) regions.push("Other");
+  zoneSelect.replaceChildren(...regions.map((name) => groups.get(name)));
+  zonesReady = true;
+  if (pendingTime) applyTime(pendingTime);
+}
+
+function applyTime(info) {
+  document.querySelector("#cooker-clock").textContent = clockFace(info);
+  if (!zonesReady) {
+    pendingTime = info;
+    return;
+  }
+  pendingTime = null;
+  if (![...zoneSelect.options].some((item) => Number(item.value) === info.zone_id)) {
+    const option = document.createElement("option");
+    option.value = String(info.zone_id);
+    option.textContent = `Zone ${info.zone_id}`;
+    zoneSelect.append(option);
+  }
+  selectedZone = String(info.zone_id);
+  zoneReady = false;
+  zoneSelect.value = selectedZone;
+  zoneSelect.disabled = false;
+  zoneReady = true;
+}
+
+function ensureTime() {
+  if (timeRequest) return timeRequest;
+  timeRequest = api("/api/time").then(applyTime).finally(() => {
+    timeRequest = null;
+  });
+  return timeRequest;
+}
+
+zoneSelect.addEventListener("change", async () => {
+  if (!zoneReady) return;
+  const now = new Date();
+  try {
+    applyTime(await api("/api/timezone", {
+      zone_id: Number(zoneSelect.value),
+      year: now.getFullYear(),
+      month: now.getMonth() + 1,
+      day: now.getDate(),
+    }));
+  } catch (error) {
+    zoneReady = false;
+    zoneSelect.value = selectedZone;
+    zoneReady = true;
+    banner.className = "error";
+    banner.textContent = error.message;
+  }
+});
+
+for (const section of [
+  zoneSelect.closest("details"),
+  document.querySelector("#cooker-clock").closest("details"),
+]) {
+  section.addEventListener("toggle", () => {
+    if (!section.open) return;
+    ensureTime().catch((error) => {
+      banner.className = "error";
+      banner.textContent = error.message;
+    });
+  });
+}
+
+const PROGRAM_TAIL = ["manual", "slow_cook", "keep_warm"];
+
+fetch("/api/meta").then((response) => {
+  if (!response.ok) throw new Error("Could not load programs");
+  return response.json();
+}).then((meta) => {
+  const select = document.querySelector("#preset");
+  const programs = [...meta.presets].sort((a, b) => {
+    const tailA = PROGRAM_TAIL.indexOf(a);
+    const tailB = PROGRAM_TAIL.indexOf(b);
+    if (tailA !== -1 || tailB !== -1) return (tailA === -1 ? -1 : tailA) - (tailB === -1 ? -1 : tailB);
+    return presetName(a).localeCompare(presetName(b));
+  });
+  let divided = false;
+  for (const name of programs) {
+    if (!divided && PROGRAM_TAIL.includes(name)) {
+      select.append(document.createElement("hr"));
+      divided = true;
+    }
+    const option = document.createElement("option");
+    option.value = name;
+    option.textContent = presetName(name);
+    if (name === "manual") option.selected = true;
+    select.append(option);
+  }
+  syncProgram();
+  if (cookerSetup && !setupMatched) matchCookerSetup(cookerSetup);
+  fillZones(meta.zones);
+  startButton.disabled = false;
+  presetButton.disabled = false;
+}).catch((error) => {
+  banner.className = "error";
+  banner.textContent = error.message;
+});
+document.querySelector("#preset").addEventListener("change", syncProgram);
+for (const input of document.querySelectorAll("#heating input[name='adjust']")) {
+  input.addEventListener("change", applyYogurtTime);
+}
+presetButton.addEventListener("click", () => {
+  if (presetList.hidden) openPresetList();
+  else closePresetList();
+});
+document.addEventListener("click", (event) => {
+  if (presetList.hidden) return;
+  if (presetButton.contains(event.target) || presetList.contains(event.target)) return;
+  closePresetList();
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") closePresetList();
+});
+window.addEventListener("resize", () => {
+  if (!presetList.hidden) placePresetList();
+});
+
+let hadCooker = false;
+
+function showStep(name, fromSetup) {
+  const pair = document.querySelector("#pair");
+  pair.dataset.current = name;
+  for (const step of pair.querySelectorAll("[data-step]")) step.hidden = step.dataset.step !== name;
+  document.querySelector("#wizard-back").hidden = name === "down" || name === "welcome";
+  document.querySelector("#wizard-retry").hidden = name !== "down" || !hadCooker;
+  document.querySelector("#pair-silent").hidden = !!fromSetup;
+  banner.textContent = "";
+  banner.className = "";
+  if (name === "rejoin") holdSearch();
+}
+
+let searchHold = 0;
+
+function holdSearch() {
+  const button = document.querySelector("#wizard-find");
+  const label = "Search for the cooker";
+  clearInterval(searchHold);
+  let left = 15;
+  button.disabled = true;
+  button.textContent = `${label} (${left})`;
+  searchHold = setInterval(() => {
+    left -= 1;
+    if (left) {
+      button.textContent = `${label} (${left})`;
+      return;
+    }
+    clearInterval(searchHold);
+    searchHold = 0;
+    button.disabled = false;
+    button.textContent = label;
+  }, 1000);
+}
+
+function offerKey() {
+  cooking = false;
+  followCook();
+  showStep("key");
+  document.querySelector("#pair").hidden = false;
+  document.querySelector("#controls").hidden = true;
+  document.querySelector("#live").hidden = true;
+  banner.textContent = "";
+  banner.className = "";
+}
+
+function offerPairing(message) {
+  cooking = false;
+  followCook();
+  showStep("down");
+  document.querySelector("#pair").hidden = false;
+  document.querySelector("#controls").hidden = true;
+  document.querySelector("#live").hidden = true;
+  const miss = document.querySelector("#pair-miss");
+  miss.hidden = !message;
+  if (message) miss.textContent = message;
+  banner.textContent = "";
+  banner.className = "";
+}
+
+function showPaired(paired) {
+  if (paired) hadCooker = true;
+  document.querySelector("#pair").hidden = paired;
+  document.querySelector("#controls").hidden = !paired;
+  if (!paired) {
+    document.querySelector("#live").hidden = true;
+    showStep(hadCooker ? "reset" : "welcome");
+  }
+}
+
+function cookerMissing(error) {
+  return /No cooker answered|Search failed/i.test(String(error && error.message || ""));
+}
+
+// The setup screen sends the home network. It is only reachable on the cooker's own Wi-Fi.
+async function openWifiSetup(button, announce) {
+  if (button) button.disabled = true;
+  try {
+    const result = await api("/api/setup-mac", {}, true);
+    document.querySelector("#setup-mac").textContent = result.mac;
+    showStep("send");
+    return true;
+  } catch (error) {
+    if (announce !== false) {
+      banner.className = "error";
+      banner.textContent = error.message;
+    }
+    return false;
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
+async function pairHost(host) {
+  const body = {host};
+  const wifi = document.querySelector("#pair-wifi");
+  if (!wifi.hidden) {
+    body.ssid = document.querySelector("#pair-ssid").value;
+    body.password = document.querySelector("#pair-password").value;
+  }
+  try {
+    await api("/api/pair", body);
+    document.querySelector("#pair-password").value = "";
+    showPaired(true);
+    showMac((await api("/api/connection", null, true)).mac);
+    refresh();
+  } catch (error) {
+    if (keyRejected(error)) {
+      offerKey();
+      return;
+    }
+    // The cooker answered, but sign-in failed. That usually means this computer is on its setup Wi-Fi.
+    if (!cookerMissing(error) && await openWifiSetup(document.querySelector("#pair-use"), false)) return;
+    if (error.needsWifi) {
+      showStep("down");
+      document.querySelector("#pair-host").value = host;
+      if (wifi.hidden) wifi.hidden = false;
+    }
+    banner.className = "error";
+    banner.textContent = error.message;
+  }
+}
+
+function fillFound(devices) {
+  const found = document.querySelector("#pair-found");
+  const host = document.querySelector("#pair-host");
+  found.replaceChildren();
+  document.querySelector("#pair-miss").hidden = true;
+  document.querySelector("#pair-silent").hidden = true;
+  host.value = devices[0].host;
+  banner.className = "ok";
+  banner.textContent = "Cooker found!";
+  if (devices.length < 2) return;
+  for (const device of devices) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "line";
+    button.textContent = device.host;
+    button.addEventListener("click", () => {
+      host.value = device.host;
+    });
+    found.append(button);
+  }
+}
+
+for (const toggle of document.querySelectorAll("[data-reveal]")) {
+  toggle.addEventListener("change", () => {
+    document.getElementById(toggle.dataset.reveal).type = toggle.checked ? "text" : "password";
+  });
+}
+document.querySelector("#pair-search").addEventListener("click", async () => {
+  document.querySelector("#pair-found").replaceChildren();
+  try {
+    const result = await api("/api/discover", {});
+    if (!result.devices.length) {
+      const miss = document.querySelector("#pair-miss");
+      miss.hidden = false;
+      miss.textContent = "No cooker answered on this network. After a reset, the display should say APP. Press the Pressure Level button again if it does not, then continue below.";
+      banner.textContent = "";
+      banner.className = "";
+      return;
+    }
+    fillFound(result.devices);
+  } catch (error) {
+    banner.className = "error";
+    banner.textContent = error.message;
+  }
+});
+document.querySelector("#pair-use").addEventListener("click", () => {
+  pairHost(document.querySelector("#pair-host").value.trim());
+});
+document.querySelector("#welcome-begin").addEventListener("click", () => showStep("reset"));
+document.querySelector("#wizard-setup").addEventListener("click", () => showStep("reset"));
+document.querySelector("#wizard-to-join").addEventListener("click", () => showStep("join"));
+document.querySelector("#wizard-to-send").addEventListener("click", () => {
+  openWifiSetup(document.querySelector("#wizard-to-send"));
+});
+document.querySelector("#wizard-retry").addEventListener("click", () => refresh());
+document.querySelector("#wizard-back").addEventListener("click", () => {
+  const current = document.querySelector("#pair").dataset.current;
+  if (current === "key") {
+    showStep("down");
+    return;
+  }
+  const order = hadCooker
+    ? ["down", "reset", "join", "send", "rejoin"]
+    : ["welcome", "reset", "join", "send", "rejoin"];
+  const index = order.indexOf(current);
+  showStep(order[Math.max(0, index - 1)]);
+});
+document.querySelector("#key-reset").addEventListener("click", () => showStep("reset"));
+document.querySelector("#secret-reset").addEventListener("click", () => showStep("reset"));
+document.querySelector("#wizard-send").addEventListener("click", async () => {
+  const ssid = document.querySelector("#setup-ssid").value.trim();
+  const password = document.querySelector("#setup-password").value;
+  const secretRow = document.querySelector("#setup-secret-row");
+  const secret = secretRow.hidden ? "" : document.querySelector("#setup-secret").value;
+  try {
+    await api("/api/provision", {ssid, password, secret});
+    document.querySelector("#setup-password").value = "";
+    document.querySelector("#setup-secret").value = "";
+    secretRow.hidden = true;
+    document.querySelector("#setup-home-name").textContent = ssid || "the home network";
+    showStep("rejoin");
+  } catch (error) {
+    if (error.needsSecret) secretRow.hidden = false;
+    banner.className = "error";
+    banner.textContent = error.message;
+  }
+});
+document.querySelector("#wizard-find").addEventListener("click", async () => {
+  try {
+    const result = await api("/api/discover", {});
+    if (!result.devices.length) {
+      banner.className = "error";
+      banner.textContent = "No cooker answered. Confirm this computer is back on the home Wi-Fi, then search again.";
+      return;
+    }
+    showStep("down", true);
+    fillFound(result.devices);
+  } catch (error) {
+    banner.className = "error";
+    banner.textContent = error.message;
+  }
+});
+
+function showMac(mac) {
+  document.querySelector("#mac").textContent = mac || "—";
+}
+
+fetch("/api/connection").then((response) => response.json()).then((info) => {
+  hadCooker = Boolean(info.paired);
+  showMac(info.mac);
+  if (info.ssid) {
+    document.querySelector("#pair-ssid").value = info.ssid;
+    document.querySelector("#setup-ssid").value = info.ssid;
+  }
+  showPaired(hadCooker);
+  if (hadCooker) refresh();
+}).catch((error) => {
+  banner.className = "error";
+  banner.textContent = error.message;
+});
+</script>
+</body>
+</html>

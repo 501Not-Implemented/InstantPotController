@@ -1,13 +1,40 @@
-# instantpot-local
+# Instant Pot Controller
 
-This repository now contains a cloud-free Python library and CLI for the 2018
-Instant Pot Smart WiFi (Midea appliance family `0xEC`). It uses only the local
-network. It does not use Android, Cordova, a Midea account, or an Instant Pot
-account.
+A local web panel for the 2018 Instant Pot Smart WiFi. It pairs the cooker,
+sends the home Wi-Fi, and starts programs from the browser. It stays on the
+local network and does not use an Instant Pot account.
 
-The implementation is based on code shipped inside the supplied APK. The full
-evidence and feature inventory are in
+The protocol library and command-line tool are
+[instantpot-local](https://github.com/gkfabs/InstantPot) by
+[Fabien Carrion](https://github.com/gkfabs). This project uses that library
+and adds the panel. The library is the work that speaks to the cooker:
+discovery, provisioning, and the local protocol. Its evidence and feature
+inventory are in
 [docs/APK_PROTOCOL_INVENTORY.md](docs/APK_PROTOCOL_INVENTORY.md).
+
+## Control panel
+
+Requires Python 3.10 or newer.
+
+```bash
+python -m pip install -e .
+python -m instantpot_local.web --http-port 8765
+```
+
+Open http://127.0.0.1:8765/
+
+With no saved cooker, the page starts at the Wi-Fi reset steps. The cooker’s
+setup network is named `Instant_Pot_[serial]`, and its password is `12345678`.
+On a Mac, join that network in System Settings, then Wi-Fi. On Windows, join
+it in Settings, then Network & internet, then Wi-Fi. Come back to the home
+Wi-Fi before searching for the cooker.
+
+The page saves the paired cooker under `~/.config/instantpot-local/`
+(`%USERPROFILE%\.config\instantpot-local\` on Windows).
+
+## Library
+
+The sections below are the original instantpot-local documentation.
 
 ## Reverse-engineering process
 
