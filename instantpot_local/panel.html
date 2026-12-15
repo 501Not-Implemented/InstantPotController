@@ -449,6 +449,15 @@
       background: transparent;
       text-align: left;
     }
+    .license {
+      margin: 0;
+      padding: 0.7rem 1rem 0.85rem 2rem;
+      color: var(--secondary);
+      font-size: 0.75rem;
+      line-height: 1.45;
+      white-space: pre-wrap;
+    }
+    .license a { color: var(--blue); }
     .footnote {
       margin: 0;
       padding: 0 1rem 0.8rem;
@@ -525,6 +534,19 @@
     <button type="button" class="text" id="refresh">Refresh</button>
   </header>
   <p id="banner" role="status"></p>
+
+  <section id="notices" class="wizard" hidden>
+    <div class="card">
+      <p class="pair-lead">Notices</p>
+      <p class="note"><strong>Safety</strong></p>
+      <p class="note">A pressure cooker produces heat and pressure that can cause burns or other injury. Operate the cooker only as directed in its manual. Do not start a program unless the inner pot, lid, and steam valve are correctly set. Stopping a program does not release pressure. This application may lose contact with the cooker while the cooker continues to cook. Do not operate the cooker unattended.</p>
+      <p class="note"><strong>No warranty</strong></p>
+      <p class="note">This application issues commands to the Midea Wi-Fi module in a compatible cooker on your own network, it is provided as is, with no warranty of any kind. You use it at your own risk.</p>
+      <p class="note"><strong>Not affiliated</strong></p>
+      <p class="note">Instant Pot is a registered trademark of IB Appliances US Holdings, LLC. Instant Pot Controller is not made by or affiliated with Instant Pot Brands.</p>
+    </div>
+    <button type="button" class="primary" id="notices-agree">I Understand</button>
+  </section>
 
   <section id="live" hidden>
     <h2>Status</h2>
@@ -824,6 +846,17 @@
             <div><dt>Sound</dt><dd id="sound">—</dd></div>
             <div><dt>Error</dt><dd id="error">—</dd></div>
           </dl>
+          <details class="utilities">
+            <summary>Licenses</summary>
+            <p class="license">Pressure Pot Controller by 501Not-Implemented
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+
+The source code this application is based on is available at https://github.com/501Not-Implemented/InstantPotController.
+The original library is available at https://github.com/gkfabs/InstantPot.
+This is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 3. See the GNU General Public License for details.</p>
+            <p class="license"><a href="https://www.gnu.org/licenses/gpl-3.0.txt">GNU General Public License</a></p>
+          </details>
         </details>
         <details class="utilities">
           <summary>Delay start time slots</summary>
@@ -1459,6 +1492,14 @@ function startClockLabel(value, command) {
   return formatClock(value);
 }
 
+function lidStartMessage(name, status) {
+  // Standby does not report the lock switch. A start that stays ready is that lid.
+  if (status.error_code && status.error_code !== "no_error") return words(status.error_code);
+  return NO_PRESSURE.has(name)
+    ? "The cooker will not start with the lid in the unlocked position. Lock the lid, remove the lid, or use the non-pressure lid."
+    : "The program requires the cooker's pressure lid to be secure in the locked position.";
+}
+
 function delayArmed() {
   const row = document.querySelector("#delay-start-row");
   return !row.hidden && document.querySelector("#delay-start").checked;
@@ -1617,7 +1658,12 @@ document.querySelector("#cook").addEventListener("submit", async (event) => {
       if (delay == null) throw new Error("Enter a start time");
       body.delay_time = delay;
     }
-    show(await api("/api/preset", body));
+    const started = await api("/api/preset", body);
+    show(started);
+    if (!RUNNING.has(started.command_type)) {
+      banner.className = "error";
+      banner.textContent = lidStartMessage(body.name, started);
+    }
   } catch (error) {
     banner.className = "error";
     banner.textContent = error.message;
@@ -2035,7 +2081,23 @@ function showMac(mac) {
   document.querySelector("#mac").textContent = mac || "—";
 }
 
-fetch("/api/connection").then((response) => response.json()).then((info) => {
+let pendingConnection = null;
+
+function noticesAgreed() {
+  return localStorage.getItem("agreedToNotices") === "1";
+}
+
+function showNotices() {
+  document.querySelector("#notices").hidden = false;
+  document.querySelector("#pair").hidden = true;
+  document.querySelector("#controls").hidden = true;
+  document.querySelector("#live").hidden = true;
+}
+
+function openApp() {
+  document.querySelector("#notices").hidden = true;
+  if (!pendingConnection) return;
+  const info = pendingConnection;
   hadCooker = Boolean(info.paired);
   showMac(info.mac);
   if (info.ssid) {
@@ -2044,9 +2106,21 @@ fetch("/api/connection").then((response) => response.json()).then((info) => {
   }
   showPaired(hadCooker);
   if (hadCooker) refresh();
+}
+
+document.querySelector("#notices-agree").addEventListener("click", () => {
+  localStorage.setItem("agreedToNotices", "1");
+  openApp();
+});
+
+fetch("/api/connection").then((response) => response.json()).then((info) => {
+  pendingConnection = info;
+  if (noticesAgreed()) openApp();
+  else showNotices();
 }).catch((error) => {
   banner.className = "error";
   banner.textContent = error.message;
+  if (!noticesAgreed()) showNotices();
 });
 </script>
 </body>
