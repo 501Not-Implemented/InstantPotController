@@ -1,0 +1,22 @@
+# systemd unit for the Instant Pot panel on a Raspberry Pi.
+# deploy/install-pi.sh fills in the @...@ placeholders and installs the result.
+
+[Unit]
+Description=Instant Pot control panel
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=@USER@
+WorkingDirectory=@APP_DIR@
+ExecStart=@APP_DIR@/.venv/bin/python -m instantpot_local.web --bind 0.0.0.0 --http-port @PORT@
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=@HOME@/.config/instantpot-local
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

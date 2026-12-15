@@ -23,14 +23,36 @@ python -m instantpot_local.web --http-port 8765
 
 Open http://127.0.0.1:8765/
 
-With no saved cooker, the page starts at the Wi-Fi reset steps. The cooker’s
-setup network is named `Instant_Pot_[serial]`, and its password is `12345678`.
+The cooker’s setup network is named `Instant_Pot_[serial]`, and its password is `12345678`.
 On a Mac, join that network in System Settings, then Wi-Fi. On Windows, join
 it in Settings, then Network & internet, then Wi-Fi. Come back to the home
 Wi-Fi before searching for the cooker.
 
 The page saves the paired cooker under `~/.config/instantpot-local/`
 (`%USERPROFILE%\.config\instantpot-local\` on Windows).
+
+### Raspberry Pi
+
+On a Pi, the same page listens on the home network and starts at boot.
+Anyone on that Wi-Fi can open it and start the cooker. Do not forward the
+port on the router.
+
+Clone the repo into a folder whose path has no spaces, then run:
+
+```bash
+bash deploy/install-pi.sh
+```
+
+Open `http://<pi-name>.local:8765/` from a phone on the same Wi-Fi. The
+install script prints that address. Pair from the page on the Pi, or copy
+`credentials.json` and `panel.json` from the computer that already paired.
+A second provision gives the cooker a new key and the first copy stops working.
+
+```bash
+sudo systemctl status instantpot-panel
+journalctl -u instantpot-panel -f
+sudo systemctl restart instantpot-panel
+```
 
 ## Library
 

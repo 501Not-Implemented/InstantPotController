@@ -299,11 +299,12 @@ class PanelTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as directory:
             creds = Path(directory) / "credentials.json"
+            store = Path(directory) / "panel.json"
             save_bootstrap_key(mac, ssid, bytes(32), creds)
             panel = Panel(
                 lambda: None, paired=False,
                 discover_fn=lambda **_kwargs: [device],
-                open_pot=open_pot, credentials_path=creds,
+                open_pot=open_pot, credentials_path=creds, store_path=store,
             )
             panel.pair({"host": host, "ssid": ssid, "password": "secret"})
             saved = creds.read_text(encoding="utf-8")
